@@ -84,7 +84,7 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 | `portfolio_optimizer.py` | Strategy-level weighting (risk parity / max-SR / min-var) |
 | `news_screener.py`       | Event-driven screener (8-K material events) |
 | `alternative_data.py`    | SEC NLP + 13F flow alpha block (see also alt-data-research) |
-| `optimized_live.py`      | Live-trading wrapper (requires Alpaca) |
+| `optimized_live.py`      | Overlay example with placeholder parameters; the live configuration is not published |
 
 ## Install
 
@@ -126,7 +126,6 @@ These touch live data feeds (Alpaca) or order execution and need
 - `dividend_capture.py` (Alpaca ex-div calendar)
 - `options_strategies.py` (Alpaca options quotes)
 - `options_enhanced.py` (same)
-- `optimized_live.py` (live execution wrapper)
 
 All others run offline with yfinance / CRSP / akshare data.
 
