@@ -29,9 +29,10 @@ classifiers = [
 ]
 
 dependencies = [
-    "kuant-core>=0.3",
+    "kuant-core @ git+https://github.com/zwmjj/kuant-core.git",
     "numpy>=1.24",
     "pandas>=2.0,<2.3",
+    "yfinance>=0.2",
 ]
 
 [project.optional-dependencies]

@@ -1,6 +1,6 @@
 # kuant-strategies
 
-**25 quantitative trading strategies** built on
+**24 strategy and tooling modules** built on
 [`kuant-core`](https://github.com/zwmjj/kuant-core). Covers momentum,
 mean-reversion, cross-asset flow, crypto, options, machine learning,
 and alternative data. Each strategy is a standalone runnable module
@@ -16,8 +16,8 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 | [`alt-data-research`](https://github.com/zwmjj/alt-data-research) | SEC NLP + 13F alt-data alpha — combined ICIR 0.80 in-sample; component signs fitted on the same sample, so the t-stat is not a significance test | ~2.5k |
 | [`kuant-research`](https://github.com/zwmjj/kuant-research) | 14 reproducible empirical studies with committed expected outputs | ~3k |
 | [`kuant-core`](https://github.com/zwmjj/kuant-core) | Production quant research library — 28+ factors, walk-forward CV, 5 cost models, US + CN A-share | ~20k |
-| **`kuant-strategies`** (this repo) | 25+ strategies built on kuant-core: momentum, mean-rev, crypto, options, ML, alt-data | ~17k |
-| [`kuant-api`](https://github.com/zwmjj/kuant-api) | FastAPI research backend — 20 routers, Monaco IDE, WebSocket, JWT auth | ~5k |
+| **`kuant-strategies`** (this repo) | 24 modules built on kuant-core: momentum, mean-rev, crypto, options, ML, alt-data | ~17k |
+| [`kuant-api`](https://github.com/zwmjj/kuant-api) | FastAPI research backend — 16 routers, Monaco IDE backend, HMAC token auth | ~5k |
 | [`kuant-web`](https://github.com/zwmjj/kuant-web) | Next.js 16 + Tailwind + Recharts dashboard — 20 panels | ~7k |
 
 ## Strategy catalogue
@@ -46,7 +46,7 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 |---|---|---|---|
 | `factors.py`             | US equity    | 28+ factor library | Signal blending + quintile sort |
 | `commodities.py`         | Commodity ETF| momentum / curve | Cross-commodity rotation |
-| `forex_futures.py`       | G10 FX       | momentum / carry | Futures-based FX carry |
+| `forex_futures.py`       | FX, commodity, bond and equity ETFs | momentum / carry / value | ETF proxies; no futures contracts, rolls or basis |
 | `cross_asset_options.py` | Multi-asset  | vol surface      | Cross-asset options overlay |
 
 ### Crypto
@@ -55,7 +55,7 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 |---|---|---|
 | `crypto_advanced.py`         | Major crypto | Multi-signal blend |
 | `crypto_backtest_report.py`  | Major crypto | Full backtest reporting |
-| `full_backtest_report.py`    | Mixed        | Report generator for any backtest |
+| `full_backtest_report.py`    | Mixed        | Ranks every strategy on simulated data |
 
 ### Options
 
@@ -88,32 +88,33 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 
 ## Install
 
+Not published on PyPI. Install from GitHub; this also installs `kuant-core`:
+
 ```bash
-pip install kuant-strategies           # also installs kuant-core
-pip install "kuant-strategies[alpaca]" # for live-data strategies
-pip install "kuant-strategies[full]"   # everything
+pip install "kuant-strategies @ git+https://github.com/zwmjj/kuant-strategies.git"
+pip install "kuant-strategies[full] @ git+https://github.com/zwmjj/kuant-strategies.git"   # Alpaca, crypto, ML extras
 ```
 
 ## Quickstart
 
+Needs WRDS credentials and the `us-data` extra of `kuant-core`:
+
 ```python
-from kuant_core.qf.data import prepare_data
+from qf import prepare_data, run_event_driven
 from strategies.momentum import MomentumStrategy
 
-data = prepare_data()                           # WRDS CRSP or yfinance fallback
-strat = MomentumStrategy(lookback=12, skip=1)
-result = strat.run(data, rebalance="monthly")
-print(result.metrics())
+data = prepare_data()                           # WRDS CRSP + Compustat
+signal = MomentumStrategy().generate_signal(data)
+result, metrics = run_event_driven(data, signal)
+print(metrics["sharpe"], metrics["cagr"])
 ```
 
-Or run the built-in backtest reports:
+Without credentials, the ranking report runs every discoverable strategy
+on **simulated** data. It checks that the code runs; its Sharpe ratios and
+grades say nothing about real performance:
 
-```python
-from strategies.full_backtest_report import run_full_report
-run_full_report(
-    strategies=["momentum", "stat_arb", "factors", "ml_strategies"],
-    output="results/",
-)
+```bash
+python -m strategies.full_backtest_report
 ```
 
 ## Strategies that need live credentials
