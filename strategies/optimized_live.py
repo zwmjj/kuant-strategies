@@ -1,10 +1,10 @@
 """
-Optimized live strategy — best blend from the audit + real-time filters
-=================================================
-Core: the regime_blend composite (Sharpe 1.19, best in the audit)
-Overlays: VWAP filter + news sentiment + IV rank + dynamic position sizing
+Overlay strategy example: a base signal plus VWAP, sentiment and IV-rank overlays
 
-The main strategy used for Alpaca paper/live trading.
+Shows how the layers fit together. The live configuration is not published:
+the base signal selection, position counts, volatility target and overlay
+weights below are neutral placeholders, and the overlays are off by default.
+No performance figure is attached to this file.
 """
 import numpy as np
 import pandas as pd
@@ -14,52 +14,46 @@ from qf.optimizer import build_combo_signal, vol_target_scale, drawdown_scale
 
 class OptimizedLiveStrategy(BaseStrategy):
     """
-    Optimized live strategy — multi-layer signal fusion + real-time risk control
+    Layered signal example with placeholder parameters.
 
     Signal generation pipeline:
-      1. regime_blend four-factor timing signal (GPA+ROE+MOM12+FF5Alpha, risk_parity)
-      2. VWAP filter: only go long stocks trading above their intraday VWAP
-      3. News sentiment overlay: add for positive news, subtract for negative news
-      4. IV rank overlay: add for a low IV rank (cheap options = little panic)
-      5. Dynamic sizing: 10% annualized volatility target + drawdown control
+      1. Base signal: a named combination if `base_combo` is given, otherwise
+         the momentum + quality composite
+      2. VWAP filter: discount long signals trading below VWAP
+      3. News sentiment overlay
+      4. IV rank overlay
+      5. Dynamic sizing: volatility target + drawdown control
     """
-    name = "Optimized Live (regime_blend + overlays)"
-    description = "审计最佳组合 Sharpe 1.19 + VWAP/情绪/IV过滤 + 动态仓位"
+    name = "Overlay example (placeholder parameters)"
+    description = "Base signal + VWAP / sentiment / IV-rank overlays. Placeholder parameters, not a live configuration"
 
-    # 策略参数 — $100K 账户优化
-    long_n: int = 30
-    short_n: int = 10
-    long_pct: float = 1.15
-    short_pct: float = 0.15
-    turnover_penalty: float = 0.25
-    weight_mode: str = 'inv_vol'
-
-    # 波动率目标参数
-    target_vol: float = 0.10        # 10%年化目标波动率
-    max_leverage: float = 1.5
+    # Placeholders. Position counts, exposure and weighting use BaseStrategy defaults.
+    target_vol: float = 0.10
+    max_leverage: float = 1.0
     dd_control: bool = True
 
-    # 叠加层权重
-    vwap_filter_enabled: bool = True
-    sentiment_overlay_weight: float = 0.10   # 情绪信号占比
-    iv_rank_overlay_weight: float = 0.05     # IV Rank占比
+    # Overlays are neutral by default: a penalty of 1.0 and weights of 0.0 change nothing.
+    vwap_filter_enabled: bool = False
+    vwap_penalty: float = 1.0
+    sentiment_overlay_weight: float = 0.0
+    iv_rank_overlay_weight: float = 0.0
 
-    def __init__(self, alpaca_api=None, target_vol=0.10, long_n=30, short_n=10):
+    def __init__(self, alpaca_api=None, base_combo=None, target_vol=0.10,
+                 long_n=20, short_n=20):
         """
-        初始化优化实盘策略
-
         Parameters
         ----------
         alpaca_api : TradingClient, optional
-            Alpaca API连接, 用于获取实时VWAP和账户信息
+            Data connection for the VWAP and news hooks
+        base_combo : str, optional
+            Name of a combination in `qf.optimizer`; None uses the composite
         target_vol : float
-            年化目标波动率 (默认10%)
-        long_n : int
-            多头持仓数 (默认30, 适配$100K账户)
-        short_n : int
-            空头持仓数 (默认10)
+            Annualized volatility target
+        long_n, short_n : int
+            Number of long and short positions
         """
         self.alpaca_api = alpaca_api
+        self.base_combo = base_combo
         self.target_vol = target_vol
         self.long_n = long_n
         self.short_n = short_n
@@ -67,11 +61,7 @@ class OptimizedLiveStrategy(BaseStrategy):
         self._pv_history = []
 
     def generate_signal(self, data):
-        """
-        Generate the optimized signal — multi-layer fusion
-
-        Prefers regime_blend (Sharpe 1.19), falling back to GPA or composite on failure.
-        """
+        """Build the base signal, then apply each overlay."""
         signal = self._build_base_signal(data)
         signal = self._apply_vwap_filter(signal, data)
         signal = self._apply_sentiment_overlay(signal, data)
@@ -79,38 +69,15 @@ class OptimizedLiveStrategy(BaseStrategy):
         return signal
 
     def _build_base_signal(self, data):
-        """
-        构建基础信号 — 优先regime_blend, 回退GPA, 最终回退composite
-
-        regime_blend: 择时四因子 (GPA+ROE+MOM12+FF5Alpha), risk_parity加权
-        审计结果 Sharpe 1.19, 是所有组合中最优。
-        """
-        # 第一优先: regime_blend (Sharpe 1.19)
-        try:
-            signal = build_combo_signal('regime_blend', data, verbose=False)
-            print("  [信号] regime_blend 择时四因子 (Sharpe 1.19)")
-            return signal
-        except Exception as e:
-            print(f"  [警告] regime_blend 生成失败: {e}")
-
-        # 第二优先: GPA单因子 (Sharpe 1.01)
-        try:
-            from strategies.factors import GPAStrategy
-            gpa = GPAStrategy()
-            signal = gpa.generate_signal(data)
-            print("  [信号] 回退到 GPA 单因子 (Sharpe 1.01)")
-            return signal
-        except Exception as e:
-            print(f"  [警告] GPA 生成失败: {e}")
-
-        # 最终回退: composite (动量+质量)
+        """Named combination if configured, otherwise the composite."""
+        if self.base_combo is not None:
+            return build_combo_signal(self.base_combo, data, verbose=False)
         from qf.signals import build_signal
-        signal = build_signal(
+        return build_signal(
             data['returns'], data['prices'], data['mktcap'], data.get('ccm_fund'),
-            w_mom=0.50, w_accel=0.20, w_quality=0.20, w_vol=0.10,
+            w_quality=0.20 if data.get('ccm_fund') is not None else 0.0,
+            verbose=False,
         )
-        print("  [信号] 回退到 composite 动量+质量")
-        return signal
 
     def _apply_vwap_filter(self, signal, data):
         """
@@ -139,9 +106,9 @@ class OptimizedLiveStrategy(BaseStrategy):
             vwap = vwap_row.get(col, np.nan)
             if pd.notna(price) and pd.notna(vwap) and vwap > 0:
                 if price < vwap:
-                    # 价格低于VWAP, 惩罚多头信号 (减20%)
+                    # 价格低于VWAP, 按 vwap_penalty 折减多头信号
                     if signal.loc[last_date, col] > 0.5:
-                        signal.loc[last_date, col] *= 0.80
+                        signal.loc[last_date, col] *= self.vwap_penalty
 
         return signal
 
@@ -287,12 +254,12 @@ class OptimizedLiveStrategy(BaseStrategy):
 
     def compute_position_scale(self, returns_history=None, pv_history=None):
         """
-        Dynamic position scaling — volatility target (10% annualized) + drawdown control
+        Dynamic position scaling — volatility target + drawdown control
 
         Returns
         -------
         float
-            Position scale factor (0.25 ~ 1.5)
+            Position scale factor
         """
         ret_hist = returns_history or self._returns_history
         pv_hist = pv_history or self._pv_history
@@ -320,8 +287,6 @@ class OptimizedLiveStrategy(BaseStrategy):
             'vwap_filter': self.vwap_filter_enabled,
             'sentiment_weight': self.sentiment_overlay_weight,
             'iv_rank_weight': self.iv_rank_overlay_weight,
-            'base_signal': 'regime_blend (Sharpe 1.19)',
-            'fallback_1': 'GPA (Sharpe 1.01)',
-            'fallback_2': 'composite (mom+quality)',
+            'base_signal': self.base_combo or 'composite',
         })
         return params
