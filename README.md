@@ -3,8 +3,8 @@
 **24 strategy and tooling modules** built on
 [`kuant-core`](https://github.com/zwmjj/kuant-core). Covers momentum,
 mean-reversion, cross-asset flow, crypto, options, machine learning,
-and alternative data. Each strategy is a standalone runnable module
-with its own research question and reference backtest result.
+and alternative data. Each file is a self-contained module. No backtest
+output is committed here.
 
 ## Ecosystem
 
@@ -132,8 +132,7 @@ All others run offline with yfinance / CRSP / akshare data.
 ## Design notes
 
 1. **One strategy per file.** Each strategy is self-contained: research
-   question at the top of the file, signal logic in the middle,
-   reference backtest result + metrics at the bottom. You can read
+   question at the top of the file, then the signal logic. You can read
    any strategy in 10 minutes without cross-referencing other files.
 
 2. **Depends on kuant-core for infrastructure.** Backtester, cost
@@ -145,9 +144,9 @@ All others run offline with yfinance / CRSP / akshare data.
    strategies, intraday crypto, daily forex, options — all using the
    same event-driven engine from kuant-core.
 
-4. **Every strategy has a reference backtest.** See each file's
-   `__main__` block for a runnable example with hardcoded parameters
-   that reproduce the README-claimed numbers.
+4. **Runnable examples are partial.** 14 of the 24 modules have a
+   `__main__` block; some need credentials or data. No backtest
+   output is committed to this repository.
 
 ## License
 
