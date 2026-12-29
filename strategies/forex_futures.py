@@ -14,12 +14,13 @@ Plus:
     - run_forex_futures_backtest()       — single-strategy backtest
     - run_all_forex_futures_backtests()  — aggregate backtest over all strategies
 
-Available ETF proxies:
+Available ETF proxies (no futures contracts are traded or modelled here;
+there is no roll, basis or margin):
     FX: UUP (dollar index), FXE (EUR), FXY (JPY), FXB (GBP), FXA (AUD), FXC (CAD)
-    Commodity futures: USO (crude), GLD (gold), SLV (silver), UNG (natural gas), DBC (broad),
+    Commodity ETFs: USO (crude), GLD (gold), SLV (silver), UNG (natural gas), DBC (broad),
               WEAT (wheat), CORN (corn), SOYB (soybeans)
-    Bond futures: TLT (20y), IEF (7-10y), SHY (1-3y), TIP (TIPS), HYG (high yield)
-    Equity index futures: SPY, QQQ, IWM, EFA (international developed), EEM (emerging), FXI (China), EWJ (Japan)
+    Bond ETFs: TLT (20y), IEF (7-10y), SHY (1-3y), TIP (TIPS), HYG (high yield)
+    Equity index ETFs: SPY, QQQ, IWM, EFA (international developed), EEM (emerging), FXI (China), EWJ (Japan)
 
 References:
     - Menkhoff et al. (2012) "Currency Momentum Strategies"
