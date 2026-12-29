@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kuant-strategies"
 version = "0.3.0"
-description = "25+ quantitative trading strategies built on the kuant-core research framework: momentum, mean-reversion, cross-asset, crypto, options, ML, and alt-data."
+description = "Quantitative strategy modules built on the kuant-core research framework: momentum, mean-reversion, cross-asset, crypto, options, ML, and alt-data."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
